@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.lciii;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 import java.util.Stack;
 
 /**
@@ -31,7 +32,21 @@ public class Deck {
     public Deck() {
         this.cards = new Stack<Card>();
         createDeck();
-        shuffleDeck();
+        shuffleDeck(new Random());
+    }
+
+    /**
+     * Constructor con semilla fija, pensado para tests deterministas — evita
+     * que un test dependa de una mezcla verdaderamente aleatoria y falle
+     * al azar cuando el resultado no es el esperado (por ejemplo, una
+     * escoba en la mesa inicial que no todas las semillas producen).
+     *
+     * @param seed semilla para el generador aleatorio de la mezcla
+     */
+    public Deck(long seed) {
+        this.cards = new Stack<Card>();
+        createDeck();
+        shuffleDeck(new Random(seed));
     }
 
     /**
@@ -91,8 +106,8 @@ public class Deck {
      * @see Deck#cards
      * @see Collections#shuffle(List)
      */
-    private void shuffleDeck() {
-        Collections.shuffle(cards);
+    private void shuffleDeck(Random random) {
+        Collections.shuffle(cards, random);
     }
 
 }

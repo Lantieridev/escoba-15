@@ -63,7 +63,10 @@ class EscobaMatchRoundTest {
     @Test
     void startRoundTest() {
         EscobaMatchRound escobaMatchRound = new EscobaMatchRound(HUMAN_USER, APP_USER);
-        Deck deck = new Deck();
+        // Fixed seed: this test asserts on exact dealt cards, so the shuffle must be
+        // deterministic. A random Deck() here made this test flaky whenever the shuffle
+        // happened to produce a table escoba (which clears tableCards before assertions run).
+        Deck deck = new Deck(0);
         List<Card> cards = List.copyOf(deck.getCards());
         escobaMatchRound.setDeck(deck);
         escobaMatchRound.startRound(false);
@@ -116,6 +119,25 @@ class EscobaMatchRoundTest {
         assertEquals(0, escobaMatchRound.getRoundPlayerHuman().getEscobasQuantity());
         assertEquals(1, escobaMatchRound.getRoundPlayerApp().getEscobasQuantity());
         assertTrue(escobaMatchRound.getTableCards().isEmpty());
+    }
+
+    @Test
+    void sweepRemainingTableCardsToLastCapturer_NoOneCaptured_LeavesTableUntouched() {
+        // Edge case: a round where neither player ever captured anything (both only
+        // discarded). lastCapturer stays null, so leftover table cards can't be
+        // awarded to anyone - this must be a safe no-op, not an NPE.
+        EscobaMatchRound escobaMatchRound = new EscobaMatchRound(HUMAN_USER, APP_USER);
+        List<Card> tableCards = new ArrayList<>(List.of(new Card(CardSuit.OROS, 5, 5)));
+        escobaMatchRound.setTableCards(tableCards);
+
+        Optional<Method> method = ReflectionUtils.findMethod(EscobaMatchRound.class, "sweepRemainingTableCardsToLastCapturer");
+        if (method.isPresent()) {
+            ReflectionUtils.invokeMethod(method.get(), escobaMatchRound);
+        } else {
+            fail("Method sweepRemainingTableCardsToLastCapturer not found");
+        }
+
+        assertEquals(1, escobaMatchRound.getTableCards().size());
     }
 
     @Test

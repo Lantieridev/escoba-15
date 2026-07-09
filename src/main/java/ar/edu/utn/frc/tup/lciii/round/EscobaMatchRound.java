@@ -37,6 +37,13 @@ public class EscobaMatchRound {
      */
     private List<Card> tableCards;
 
+    /**
+     * El último jugador que se llevó cartas de la mesa. Cuando la ronda termina
+     * (se acaba el mazo y ambas manos), las cartas que quedan en la mesa sin
+     * capturar se le entregan a este jugador — no quedan sin dueño.
+     */
+    private RoundPlayer lastCapturer;
+
     public Deck getDeck() {
         return deck;
     }
@@ -152,10 +159,13 @@ public class EscobaMatchRound {
         boolean playerTurn = !isPlayerDealer;
         do {
             do {
-                if (playerTurn) {
-                    roundPlayerHuman.playTurn(tableCards);
-                } else {
-                    roundPlayerApp.playTurn(tableCards);
+                RoundPlayer currentPlayer = playerTurn ? roundPlayerHuman : roundPlayerApp;
+                int cardsOnTableBefore = tableCards.size();
+                currentPlayer.playTurn(tableCards);
+                if (tableCards.size() < cardsOnTableBefore + 1) {
+                    // The player's card plus at least one table card were captured
+                    // (a discard always leaves exactly one more card than before).
+                    lastCapturer = currentPlayer;
                 }
                 playerTurn = !playerTurn;
             } while (!isHandFinish());
@@ -163,7 +173,23 @@ public class EscobaMatchRound {
                 dealCards(isPlayerDealer);
             }
         } while (!isRoundFinish());
+        sweepRemainingTableCardsToLastCapturer();
         calculateRoundScore();
+    }
+
+    /**
+     * Le entrega las cartas que quedaron sin reclamar en la mesa al último
+     * jugador que capturó cartas, siguiendo la regla tradicional de la Escoba
+     * de 15. No cuenta como escoba (el jugador no jugó una carta para lograrlo).
+     */
+    private void sweepRemainingTableCardsToLastCapturer() {
+        if (tableCards.isEmpty() || lastCapturer == null) {
+            return;
+        }
+        LetterByLetterPrinter.println(System.lineSeparator() + "🧹 " + lastCapturer.getPlayer().getName()
+                + " takes the remaining table cards (last to capture).", LetterByLetterPrinter.CYAN);
+        lastCapturer.getPersonalDeck().addAll(tableCards);
+        tableCards.clear();
     }
 
     /**
